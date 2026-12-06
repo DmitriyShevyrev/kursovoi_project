@@ -1,0 +1,10 @@
+<div class="order-rows">
+    {% for order in orders %}
+        <article class="order-row">
+            <div><a class="order-number" href="{% url 'order_detail' order.id %}">Заказ № {{ order.id }}</a><p class="muted small">{{ order.created|date:"d.m.Y H:i" }}</p></div>
+            <strong class="order-sum">{{ order.get_total_price|floatformat:"-2g" }} ₽</strong>
+            <span class="status status-{{ order.status }}">{{ order.get_status_display }}</span>
+            <a class="btn btn-outline-primary" href="{% url 'order_detail' order.id %}">Подробнее</a>
+        </article>
+    {% endfor %}
+</div>

@@ -1,40 +1,23 @@
 {% extends 'base.html' %}
-
 {% block title %}Оформление заказа{% endblock %}
-
 {% block content %}
-<h1 class="mb-4">Оформление заказа</h1>
-<div class="row">
-    <div class="col-md-7">
-        <h5 class="mb-3">Данные доставки</h5>
+<nav class="breadcrumbs" aria-label="Путь к оформлению"><a href="{% url 'cart_detail' %}">← Корзина</a></nav>
+<div class="page-heading"><h1>Оформление заказа</h1><p>Укажите данные для доставки</p></div>
+<div class="checkout-grid">
+    <section class="panel">
+        <h2>Данные доставки</h2>
         <form method="post">
             {% csrf_token %}
-            {% for field in form %}
-                <div class="mb-3">
-                    <label class="form-label">{{ field.label }}</label>
-                    {{ field }}
-                    {% for error in field.errors %}
-                        <div class="text-danger small">{{ error }}</div>
-                    {% endfor %}
-                </div>
-            {% endfor %}
+            {% include 'includes/form_fields.html' %}
             <button type="submit" class="btn btn-primary">Подтвердить заказ</button>
         </form>
-    </div>
-    <div class="col-md-5">
-        <h5 class="mb-3">Ваш заказ</h5>
-        <ul class="list-group mb-3">
-            {% for item in cart %}
-                <li class="list-group-item d-flex justify-content-between">
-                    <span>{{ item.product.name }} × {{ item.quantity }}</span>
-                    <span>{{ item.total_price }} ₽</span>
-                </li>
-            {% endfor %}
-            <li class="list-group-item d-flex justify-content-between fw-bold">
-                <span>Итого</span>
-                <span>{{ cart.get_total_price }} ₽</span>
-            </li>
+    </section>
+    <aside class="panel summary-panel">
+        <h2>Ваш заказ</h2>
+        <ul class="summary-list">
+            {% for item in cart %}<li><span>{{ item.product.name }} <small>× {{ item.quantity }}</small></span><strong>{{ item.total_price|floatformat:"-2g" }} ₽</strong></li>{% endfor %}
         </ul>
-    </div>
+        <div class="summary-total"><span>Итого</span><strong>{{ cart.get_total_price|floatformat:"-2g" }} ₽</strong></div>
+    </aside>
 </div>
 {% endblock %}
