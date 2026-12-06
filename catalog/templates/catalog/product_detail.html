@@ -1,105 +1,67 @@
 {% extends 'base.html' %}
-
 {% block title %}{{ product.name }}{% endblock %}
-
 {% block content %}
-<div class="row">
-    <div class="col-md-5">
-        {% if product.image %}
-            <img src="{{ product.image.url }}" class="img-fluid rounded">
-        {% else %}
-            <div class="bg-secondary text-white d-flex align-items-center justify-content-center rounded" style="height: 300px;">
-                Нет фото
+<nav class="breadcrumbs" aria-label="Путь к товару">
+    <a href="{% url 'catalog' %}">Каталог</a><span aria-hidden="true">/</span>
+    <a href="{% url 'catalog' %}?category={{ product.category.slug|urlencode }}">{{ product.category.name }}</a>
+</nav>
+<article class="detail-grid">
+    <div class="gallery">
+        <div class="gallery-main">
+            {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}">{% else %}<span class="no-photo">Нет фото</span>{% endif %}
+        </div>
+        {% if product.images.exists %}
+            <div class="gallery-thumbs">
+                {% for img in product.images.all %}
+                    <a href="{{ img.image.url }}" title="{{ img.caption|default:product.name }}"><img src="{{ img.image.url }}" alt="{{ img.caption|default:product.name }}" loading="lazy"></a>
+                {% endfor %}
             </div>
         {% endif %}
-
-        {% if product.images.exists %}
-        <div class="row g-2 mt-2">
-            {% for img in product.images.all %}
-                <div class="col-4">
-                    <img src="{{ img.image.url }}" class="img-fluid rounded" title="{{ img.caption }}">
-                </div>
-            {% endfor %}
-        </div>
-        {% endif %}
     </div>
-    <div class="col-md-7">
+    <div class="panel product-info">
+        <p class="product-category">{{ product.category.name }}</p>
         <h1>{{ product.name }}</h1>
-        <p class="text-muted">{{ product.category.name }}</p>
-
         {% with rating=product.average_rating %}
             {% if rating %}
-                <p class="mb-2">
-                    <span class="text-warning fs-5">★</span>
-                    <strong>{{ rating }}</strong>
-                    <span class="text-muted">из 5 — отзывов: {{ product.reviews_count }}</span>
-                </p>
-            {% else %}
-                <p class="text-muted mb-2">Отзывов пока нет</p>
-            {% endif %}
+                <a class="rating-line" href="#reviews"><span class="star" aria-hidden="true">★</span> <strong>{{ rating }}</strong> <span>из 5 · отзывов: {{ product.reviews_count }}</span></a>
+            {% else %}<a class="muted" href="#reviews">Отзывов пока нет</a>{% endif %}
         {% endwith %}
-
-        <h3 class="text-primary">{{ product.price }} ₽</h3>
-        <p>{{ product.description }}</p>
+        <p class="detail-price"><data value="{{ product.price|floatformat:"2u" }}">{{ product.price|floatformat:"-2g" }}</data> ₽</p>
         {% if product.available %}
-            <p class="text-success">✓ В наличии</p>
+            <p class="availability"><span aria-hidden="true">✓</span> В наличии</p>
             <form method="post" action="{% url 'cart_add' product.id %}">
-                {% csrf_token %}
-                <button class="btn btn-primary">Добавить в корзину</button>
+                {% csrf_token %}<button class="btn btn-primary wide" type="submit">Добавить в корзину</button>
             </form>
-        {% else %}
-            <p class="text-danger">Нет в наличии</p>
-        {% endif %}
-        <a href="{% url 'catalog' %}" class="btn btn-outline-secondary mt-2">← Назад в каталог</a>
+        {% else %}<p class="unavailable">Нет в наличии</p>{% endif %}
+        <div class="description"><h2>Описание</h2><p>{{ product.description|linebreaksbr }}</p></div>
     </div>
-</div>
-
-<hr class="my-4">
-
-<div class="row">
-    <div class="col-md-8">
-        <h4 class="mb-3">Отзывы {% if reviews %}({{ reviews|length }}){% endif %}</h4>
-
-        {% for review in reviews %}
-            <div class="border rounded p-3 mb-3">
-                <div class="d-flex justify-content-between">
-                    <strong>{{ review.user.username }}</strong>
-                    <span class="text-warning">{{ review.rating }}/5 ★</span>
-                </div>
-                <div class="text-muted small mb-2">{{ review.created|date:"d.m.Y" }}</div>
-                <p class="mb-0">{{ review.text|linebreaksbr }}</p>
-            </div>
-        {% empty %}
-            <p class="text-muted">Об этом товаре ещё никто не написал.</p>
-        {% endfor %}
-    </div>
-
-    <div class="col-md-4">
-        {% if can_review %}
-            <div class="border rounded p-3">
-                <h5>Оставить отзыв</h5>
+</article>
+<section class="reviews-section" id="reviews">
+    <h2 class="section-title">Отзывы{% if reviews %} <span class="muted">({{ reviews|length }})</span>{% endif %}</h2>
+    <div class="reviews-grid">
+        <div class="review-list">
+            {% for review in reviews %}
+                <article class="panel review-card">
+                    <div class="review-heading"><strong>{{ review.user.username }}</strong><span class="rating-line"><span class="star" aria-hidden="true">★</span> {{ review.rating }}/5</span></div>
+                    <p class="muted small">{{ review.created|date:"d.m.Y" }}</p>
+                    <p>{{ review.text|linebreaksbr }}</p>
+                </article>
+            {% empty %}<div class="panel"><p class="muted">Об этом товаре ещё никто не написал.</p></div>{% endfor %}
+        </div>
+        <aside class="panel review-compose">
+            {% if can_review %}
+                <h3>Оставить отзыв</h3>
                 <form method="post" action="{% url 'review_create' product.slug %}">
                     {% csrf_token %}
-                    <div class="mb-2">
-                        <label class="form-label">{{ review_form.rating.label }}</label>
-                        {{ review_form.rating }}
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label">{{ review_form.text.label }}</label>
-                        {{ review_form.text }}
-                    </div>
-                    <button class="btn btn-primary w-100">Отправить</button>
+                    {% include 'includes/form_fields.html' with form=review_form %}
+                    <button class="btn btn-primary wide" type="submit">Отправить отзыв</button>
                 </form>
-            </div>
-        {% elif user.is_authenticated %}
-            <p class="text-muted small">
-                Отзыв можно оставить только на купленный товар, и только один раз.
-            </p>
-        {% else %}
-            <p class="text-muted small">
-                <a href="{% url 'login' %}">Войдите</a>, чтобы оставить отзыв.
-            </p>
-        {% endif %}
+            {% elif user.is_authenticated %}
+                <h3>Ваш отзыв</h3><p class="muted">Отзыв можно оставить только на купленный товар, и только один раз.</p>
+            {% else %}
+                <h3>Ваш отзыв</h3><p class="muted">Войдите в аккаунт, чтобы оставить отзыв о купленном товаре.</p><a class="btn btn-outline-primary wide" href="{% url 'login' %}">Войти</a>
+            {% endif %}
+        </aside>
     </div>
-</div>
+</section>
 {% endblock %}

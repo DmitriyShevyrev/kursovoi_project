@@ -1,66 +1,40 @@
 {% extends 'base.html' %}
-
 {% block title %}Корзина{% endblock %}
-
 {% block content %}
-<h1 class="mb-4">Корзина</h1>
-
+<div class="page-heading"><h1>Корзина</h1><p>Проверьте товары перед оформлением заказа</p></div>
 {% if cart|length %}
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Товар</th>
-                <th>Цена</th>
-                <th>Количество</th>
-                <th>Сумма</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
+    <div class="checkout-grid">
+        <section class="panel cart-panel" aria-label="Товары в корзине">
             {% for item in cart %}
-            <tr>
-                <td>
-                    <a href="{{ item.product.get_absolute_url }}">{{ item.product.name }}</a>
-                </td>
-                <td>{{ item.price }} ₽</td>
-                <td>
-                    <form method="post" action="{% url 'cart_update' item.product.id %}" class="d-flex align-items-center gap-1">
+                <article class="cart-row">
+                    <a class="cart-photo" href="{{ item.product.get_absolute_url }}" aria-label="{{ item.product.name }}">{% if item.product.image %}<img src="{{ item.product.image.url }}" alt="">{% else %}<span class="no-photo">Нет фото</span>{% endif %}</a>
+                    <div class="cart-item-name">
+                        <a href="{{ item.product.get_absolute_url }}">{{ item.product.name }}</a>
+                        <p class="muted small">{{ item.price|floatformat:"-2g" }} ₽ за шт.</p>
+                    </div>
+                    <form method="post" action="{% url 'cart_update' item.product.id %}" class="quantity-form">
                         {% csrf_token %}
-                        <input type="number" name="quantity" value="{{ item.quantity }}"
-                            min="1" max="99" class="form-control form-control-sm" style="width: 70px;">
-                        <button class="btn btn-sm btn-outline-secondary">✓</button>
+                        <label class="sr-only" for="quantity-{{ item.product.id }}">Количество: {{ item.product.name }}</label>
+                        <input id="quantity-{{ item.product.id }}" type="number" name="quantity" value="{{ item.quantity }}" min="1" max="99">
+                        <button class="btn btn-outline-primary" type="submit" aria-label="Обновить количество: {{ item.product.name }}" title="Обновить количество">✓</button>
                     </form>
-                </td>
-                <td>{{ item.total_price }} ₽</td>
-                <td>
-                    <form method="post" action="{% url 'cart_remove' item.product.id %}">
-                        {% csrf_token %}
-                        <button class="btn btn-sm btn-outline-danger">Удалить</button>
-                    </form>
-                </td>
-            </tr>
+                    <div class="cart-item-total"><strong>{{ item.total_price|floatformat:"-2g" }} ₽</strong>
+                        <form method="post" action="{% url 'cart_remove' item.product.id %}">{% csrf_token %}<button class="text-button danger" type="submit">Удалить<span class="sr-only"> {{ item.product.name }}</span></button></form>
+                    </div>
+                </article>
             {% endfor %}
-        </tbody>
-        <tfoot>
-            <tr>
-                <td colspan="3" class="text-end fw-bold">Итого:</td>
-                <td class="fw-bold">{{ cart.get_total_price }} ₽</td>
-                <td></td>
-            </tr>
-        </tfoot>
-    </table>
-
-    <div class="d-flex gap-2 mt-3">
-        <a href="{% url 'catalog' %}" class="btn btn-outline-secondary">← Продолжить покупки</a>
-        <form method="post" action="{% url 'cart_clear' %}">
-            {% csrf_token %}
-            <button class="btn btn-outline-danger">Очистить корзину</button>
-        </form>
-        <a href="{% url 'order_create' %}" class="btn btn-primary">Оформить заказ</a>
+            <div class="cart-bottom">
+                <a class="btn btn-outline-primary" href="{% url 'catalog' %}">Продолжить покупки</a>
+                <form method="post" action="{% url 'cart_clear' %}">{% csrf_token %}<button class="text-button danger" type="submit">Очистить корзину</button></form>
+            </div>
+        </section>
+        <aside class="panel summary-panel">
+            <h2>Ваш заказ</h2>
+            <div class="summary-total"><span>Итого</span><strong><data value="{{ cart.get_total_price|floatformat:"2u" }}">{{ cart.get_total_price|floatformat:"-2g" }}</data> ₽</strong></div>
+            <a class="btn btn-primary wide" href="{% url 'order_create' %}">Оформить заказ</a>
+        </aside>
     </div>
-
 {% else %}
-    <p class="text-muted">Корзина пуста.</p>
-    <a href="{% url 'catalog' %}" class="btn btn-outline-primary">Перейти в каталог</a>
+    <section class="empty-state"><h2>Корзина пока пуста</h2><p>Выберите нужные товары в каталоге.</p><a class="btn btn-primary" href="{% url 'catalog' %}">Перейти в каталог</a></section>
 {% endif %}
 {% endblock %}
