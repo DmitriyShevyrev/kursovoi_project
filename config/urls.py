@@ -9,4 +9,6 @@ urlpatterns = [
     path('cart/', include('cart.urls')),
     path('orders/', include('orders.urls')),
     path('', include('users.urls')),
+    # reviews даёт адрес /product/<slug>/review/ — рядом с карточкой товара.
+    path('', include('reviews.urls')),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

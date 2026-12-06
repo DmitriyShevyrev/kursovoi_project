@@ -1,6 +1,9 @@
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, render
 
+from reviews.forms import ReviewForm
+from reviews.models import Review
+
 from .models import Category, Product
 
 
@@ -31,4 +34,17 @@ def catalog(request):
 
 def product_detail(request, slug):
     product = get_object_or_404(Product, slug=slug, available=True)
-    return render(request, 'catalog/product_detail.html', {'product': product})
+
+    # select_related('user') подтягивает авторов одним запросом вместо
+    # отдельного запроса на каждый отзыв (проблема N+1).
+    reviews = product.published_reviews().select_related('user')
+
+    return render(request, 'catalog/product_detail.html', {
+        'product': product,
+        'reviews': reviews,
+        'review_form': ReviewForm(),
+        # Форму показываем только тому, кто действительно вправе её отправить.
+        # Это удобство интерфейса, а не защита: настоящая проверка живёт
+        # во вьюхе reviews.views.review_create.
+        'can_review': Review.can_user_review(request.user, product),
+    })

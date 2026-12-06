@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 from pathlib import Path
 
 from decouple import Csv, config
+from django.contrib.messages import constants as messages
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -50,7 +51,14 @@ INSTALLED_APPS = [
     'cart',
     'orders',
     'users',
+    'reviews',
 ]
+
+# Django помечает сообщение об ошибке тегом 'error', а Bootstrap ждёт класс
+# 'alert-danger'. Без этой строки ошибки выводились бы не красным.
+MESSAGE_TAGS = {
+    messages.ERROR: 'danger',
+}
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -196,10 +204,21 @@ LOGGING = {
             'level': 'WARNING',
             'propagate': False,
         },
+        # Строки вида «GET / 200» от runserver. Логгер django.server —
+        # дочерний для 'django', поэтому без отдельного правила он унаследовал
+        # бы уровень WARNING, и запросы перестали бы показываться в консоли.
+        'django.server': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
         # Наши приложения: бизнес-события уровня INFO и выше.
+        # Приложение, забытое в этом списке, теряет свои записи молча —
+        # они не попадут ни в консоль, ни в файл.
         'catalog': {'handlers': ['console', 'file'], 'level': 'INFO', 'propagate': False},
         'cart': {'handlers': ['console', 'file'], 'level': 'INFO', 'propagate': False},
         'orders': {'handlers': ['console', 'file'], 'level': 'INFO', 'propagate': False},
         'users': {'handlers': ['console', 'file'], 'level': 'INFO', 'propagate': False},
+        'reviews': {'handlers': ['console', 'file'], 'level': 'INFO', 'propagate': False},
     },
 }

@@ -44,6 +44,26 @@ class Product(models.Model):
     def get_absolute_url(self):
         return reverse('product_detail', args=[self.slug])
 
+    def published_reviews(self):
+        """Отзывы, видимые покупателям (скрытые администратором не в счёт)."""
+        # self.reviews — обратная связь от модели Review (related_name='reviews').
+        # Импортировать reviews в catalog не нужно, Django создаёт её сам.
+        return self.reviews.filter(is_published=True)
+
+    def average_rating(self):
+        """Средняя оценка или None, если отзывов ещё нет.
+
+        Считается запросом к БД при каждом вызове. Для карточки товара это
+        нормально, но в списке каталога так делать нельзя: получится отдельный
+        запрос на каждый товар (проблема N+1 запросов).
+        """
+        result = self.published_reviews().aggregate(models.Avg('rating'))
+        average = result['rating__avg']
+        return round(average, 1) if average is not None else None
+
+    def reviews_count(self):
+        return self.published_reviews().count()
+
 
 class ProductImage(models.Model):
     """Дополнительное изображение товара (галерея)"""
